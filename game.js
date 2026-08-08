@@ -4,16 +4,14 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-];
+const THEMES = {
+  retro:  ['#4dd0e1','#ffd54f','#ba68c8','#81c784','#e57373','#7986cb','#ffb74d'],
+  neon:   ['#00ffff','#ffff00','#ff00ff','#00ff00','#ff0040','#0080ff','#ff8000'],
+  pastel: ['#aef3f3','#f3f3ae','#d4aef3','#aef3ae','#f3aeae','#aeaef3','#f3d4ae'],
+  pixel:  ['#00cccc','#cccc00','#8800cc','#00cc00','#cc0000','#0000cc','#cc8800'],
+};
+
+let activeTheme = 'retro';
 
 const PIECES = [
   null,
@@ -158,14 +156,18 @@ function updateHUD() {
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const color = THEMES[activeTheme][colorIndex - 1];
   context.globalAlpha = alpha ?? 1;
+  if (activeTheme === 'neon') {
+    context.shadowBlur = 15;
+    context.shadowColor = color;
+  }
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
   context.globalAlpha = 1;
+  if (activeTheme === 'neon') context.shadowBlur = 0;
 }
 
 function drawGrid() {
@@ -216,6 +218,14 @@ function drawNext() {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+}
+
+function setTheme(name) {
+  activeTheme = name;
+  document.body.className = name !== 'retro' ? 'theme-' + name : '';
+  localStorage.setItem('tetris-theme', name);
+  const sel = document.getElementById('theme-select');
+  if (sel) sel.value = name;
 }
 
 function endGame() {
@@ -300,5 +310,7 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+document.getElementById('theme-select').addEventListener('change', e => setTheme(e.target.value));
 
+setTheme(localStorage.getItem('tetris-theme') || 'retro');
 init();
