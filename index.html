@@ -25,6 +25,10 @@
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
         </div>
+        <div class="panel-section">
+          <span class="label">COMBO</span>
+          <span class="value combo-value" id="combo"></span>
+        </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
@@ -49,6 +53,13 @@
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="restart-btn">Reiniciar</button>
+        <div id="record-form" class="hidden">
+          <p>¡Nuevo récord! Introduce tu nombre:</p>
+          <input type="text" id="player-name" maxlength="12" placeholder="Tu nombre">
+          <button id="save-record-btn">Guardar</button>
+        </div>
+        <div id="records-list"></div>
+        <button id="reset-records-btn">Borrar récords</button>
       </div>
     </div>
   </div>
