@@ -41,6 +41,7 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let combo, maxCombo;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -104,12 +105,18 @@ function clearLines() {
     }
   }
   if (cleared) {
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
+  } else {
+    combo = 0;
   }
+  const comboEl = document.getElementById('combo');
+  if (comboEl) comboEl.textContent = combo > 1 ? 'COMBO x' + combo : '';
 }
 
 function ghostY() {
@@ -218,12 +225,66 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
+function getRecords() {
+  const raw = localStorage.getItem('tetris-records');
+  if (!raw) return [];
+  try { return JSON.parse(raw); } catch { return []; }
+}
+
+function isTopRecord(s) {
+  const records = getRecords();
+  return records.length < 5 || s > records[records.length - 1].score;
+}
+
+function saveRecord(name, s, comboMax, linesCount) {
+  const records = getRecords();
+  records.push({ name, score: s, combo: comboMax, lines: linesCount, date: new Date().toLocaleDateString() });
+  records.sort((a, b) => b.score - a.score);
+  records.splice(5);
+  localStorage.setItem('tetris-records', JSON.stringify(records));
+}
+
+function renderRecords() {
+  const listEl = document.getElementById('records-list');
+  if (!listEl) return;
+  const records = getRecords();
+  if (!records.length) {
+    listEl.innerHTML = '<p class="no-records">Sin récords aún</p>';
+    return;
+  }
+  const rows = records.map((r, i) =>
+    `<tr class="${i === 0 ? 'top-record' : ''}">
+      <td>${i + 1}</td>
+      <td>${r.name}</td>
+      <td>${r.score.toLocaleString()}</td>
+      <td>${r.combo || 0}</td>
+      <td>${r.lines}</td>
+      <td>${r.date}</td>
+    </tr>`
+  ).join('');
+  listEl.innerHTML = `<table class="records-table">
+    <thead><tr><th>#</th><th>Nombre</th><th>Score</th><th>Combo</th><th>Líneas</th><th>Fecha</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  renderRecords();
+  const recordForm = document.getElementById('record-form');
+  if (recordForm) {
+    if (isTopRecord(score)) {
+      recordForm.classList.remove('hidden');
+      const nameInput = document.getElementById('player-name');
+      if (nameInput) nameInput.value = '';
+    } else {
+      recordForm.classList.add('hidden');
+    }
+  }
 }
 
 function togglePause() {
@@ -261,6 +322,8 @@ function init() {
   score = 0;
   lines = 0;
   level = 1;
+  combo = 0;
+  maxCombo = 0;
   paused = false;
   gameOver = false;
   dropInterval = 1000;
@@ -269,6 +332,8 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
+  const comboEl = document.getElementById('combo');
+  if (comboEl) comboEl.textContent = '';
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
@@ -300,5 +365,22 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+document.addEventListener('click', e => {
+  if (e.target.id === 'save-record-btn') {
+    const nameInput = document.getElementById('player-name');
+    const name = (nameInput ? nameInput.value.trim() : '') || 'AAA';
+    saveRecord(name, score, maxCombo, lines);
+    const recordForm = document.getElementById('record-form');
+    if (recordForm) recordForm.classList.add('hidden');
+    renderRecords();
+  }
+  if (e.target.id === 'reset-records-btn') {
+    if (confirm('¿Borrar todos los récords?')) {
+      localStorage.removeItem('tetris-records');
+      renderRecords();
+    }
+  }
+});
 
 init();
